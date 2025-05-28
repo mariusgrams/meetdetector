@@ -1,144 +1,131 @@
 importScripts('libs/mqtt.min.js');
-const MQTT = mqtt;
-mqttClient = null;
-isRunning = false;
 
-function dissconnectMqtt() {
+const MQTT = mqtt;
+let mqttClient = null;
+let isRunning = false;
+
+function disconnectMqtt() {
   if (mqttClient) {
-    mqttClient.end();
-    console.log('MQTT disconnected');
-    mqttClient = null;
+    mqttClient.end(true, () => {
+      console.log('MQTT disconnected');
+      mqttClient = null;
+    });
   }
 }
 
 function connectToMqtt() {
   chrome.storage.local.get(["mqttEnabled", "mqttBroker", "mqttClientId", "mqttUsername", "mqttPassword"], (settings) => {
-	// only connect when MQTT is enabled
-	const isMqttEnabled = settings.mqttEnabled == true;
-	if (isMqttEnabled) {
-	  mqttClient = MQTT.connect(settings.mqttBroker, {
-        clientId: `${settings.mqttClientId}`,
-        keepalive: 2,
-	    username: `${settings.mqttUsername}`,
-        password: `${settings.mqttPassword}`
-      });	
-	  
-      mqttClient.on('connect', () => console.log('Connected with MQTT broker!'));
-      mqttClient.on('error', (err) => console.error('Error:', err));
-	}
+    if (settings.mqttEnabled) {
+      try {
+        mqttClient = MQTT.connect(settings.mqttBroker, {
+          clientId: settings.mqttClientId,
+          keepalive: 5,
+          username: settings.mqttUsername,
+          password: settings.mqttPassword,
+          reconnectPeriod: 5000  // auto-reconnect every 5s
+        });
+
+        mqttClient.on('connect', () => console.log('Connected with MQTT broker!'));
+        mqttClient.on('error', (err) => console.error('MQTT Error:', err));
+        mqttClient.on('close', () => console.warn('MQTT connection closed.'));
+      } catch (err) {
+        console.error('Failed to connect to MQTT:', err);
+      }
+    }
   });
 }
 
 function sendMqttMessage(isInMeet, meetingDuration) {
-  chrome.storage.local.get(["mqttEnabled", "mqttBroker", "mqttTopic"], (settings) => { 
-    const isMqttEnabled = settings.mqttEnabled == true;
-    if (isMqttEnabled && mqttClient) {
-	  mqttClient.publish(`${settings.mqttTopic}/inMeeting`, `${isInMeet}`);
-	  mqttClient.publish(`${settings.mqttTopic}/duration`, `${meetingDuration}`);
-	  console.log(`Mqtt published, inMeet: ${isInMeet}, duration: ${meetingDuration}s`);  
-	}
+  chrome.storage.local.get(["mqttEnabled", "mqttTopic"], (settings) => {
+    if (settings.mqttEnabled && mqttClient && mqttClient.connected) {
+      try {
+        mqttClient.publish(`${settings.mqttTopic}/inMeeting`, String(isInMeet), { retain: true });
+        mqttClient.publish(`${settings.mqttTopic}/duration`, String(meetingDuration), { retain: true });
+        console.log(`MQTT published: inMeet=${isInMeet}, duration=${meetingDuration}s`);
+      } catch (err) {
+        console.error("Failed to publish MQTT message", err);
+      }
+    }
   });
 }
 
 function sendHttpPostMessage(isInMeet) {
   chrome.storage.local.get(["httpEnabled", "httpUrl"], (settings) => {
-	// only send notification when HTTP Post is enabled
-	if (settings.httpEnabled) {
-		
-	  // send HTTP-POST request
-	  fetch(settings.httpUrl, {
-		method: "POST",
-		mode: 'no-cors',
-		headers: {
-		  "Content-Type": "application/json"
-		},
-		body: JSON.stringify({isInMeet})
-	  }).catch((error) => {
-		  console.error("Error by sending HTTP Post request", error);
-		});
-	}
+    if (settings.httpEnabled && settings.httpUrl) {
+      fetch(settings.httpUrl, {
+        method: "POST",
+        mode: 'no-cors',
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isInMeet })
+      }).catch((error) => {
+        console.error("Error sending HTTP POST request", error);
+      });
+    }
   });
 }
 
 function checkMeetState() {
-  if (isRunning == true) {
-	return;
-  } else {
-	isRunning = true;
-  }	  
-	
-  // read old state
+  if (isRunning) return;
+
+  isRunning = true;
+
   chrome.storage.local.get(["isInMeeting", "timestampMeetingStarted"], (meetingState) => {
-	  const oldIsInMeeting = meetingState.isInMeeting;
-	  newIsInMeetingState = false;
-	  
-	  // check all tabs if we are in a meeting
-	  chrome.tabs.query({}, (tabs) => {
-	    tabs.forEach((tab) => {
-		  const newIsGoogleMeet = tab.url.includes("https://meet.google.com/");
-		  
-		  // only set state when we have not yet found a meeting
-		  if (newIsInMeetingState == false) 
-		  {  
-			newIsInMeetingState = newIsGoogleMeet;
-		  }
-		});
-		
-		  // check if state has changed
-		  if (newIsInMeetingState == oldIsInMeeting) {
-			  return;
-		  }
-		  
-		  // get duration in meeting
-		  meetingDuration = 0;
-		  if (newIsInMeetingState == true)
-		  {
-			  timestampMeetingStarted = Date.now();
-		  } else {
-			  // not in meeting anymore --> calculate duration
-			  meetingDuration = Math.trunc((Date.now() - timestampMeetingStarted) / 1000); //ms to sec
-		  }
-		  
-		  const meetingState = {
-			  isInMeeting: newIsInMeetingState,
-			  timestampMeetingStarted: timestampMeetingStarted,
-			};
-			
-		  // send new state
-		  sendHttpPostMessage(newIsInMeetingState);
-		  sendMqttMessage(newIsInMeetingState, meetingDuration);
-		  
-		  // save new state
-		  chrome.storage.local.set(meetingState, () => {
-			console.log(`Meeting state changed to: ${meetingState.isInMeeting}`);
-			isRunning = false;
-		  });
+    const oldIsInMeeting = meetingState.isInMeeting || false;
+    const oldTimestamp = meetingState.timestampMeetingStarted || 0;
+
+    chrome.tabs.query({}, (tabs) => {
+      let isNowInMeeting = false;
+
+      for (let tab of tabs) {
+        if (tab.url && tab.url.startsWith("https://meet.google.com/")) {
+          isNowInMeeting = true;
+          break;
+        }
+      }
+
+      if (isNowInMeeting === oldIsInMeeting) {
+        isRunning = false;
+        return;
+      }
+
+      let newTimestamp = isNowInMeeting ? Date.now() : 0;
+      let duration = 0;
+
+      if (!isNowInMeeting && oldTimestamp) {
+        duration = Math.floor((Date.now() - oldTimestamp) / 1000); // Duration in seconds
+      }
+
+      const newMeetingState = {
+        isInMeeting: isNowInMeeting,
+        timestampMeetingStarted: newTimestamp
+      };
+
+      sendHttpPostMessage(isNowInMeeting);
+      sendMqttMessage(isNowInMeeting, duration);
+
+      chrome.storage.local.set(newMeetingState, () => {
+        console.log(`Meeting state changed to: ${isNowInMeeting} (duration: ${duration}s)`);
+        isRunning = false;
       });
+    });
   });
 }
 
+// Reactions to browser events
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-  if (changeInfo.url) { 
-    checkMeetState();
-  }
+  if (changeInfo.url) checkMeetState();
 });
 
-chrome.tabs.onActivated.addListener(() => { 
-  checkMeetState();
-});
-
-chrome.tabs.onRemoved.addListener((tabId, windowInfo) => {
-  checkMeetState();	
-});
+chrome.tabs.onActivated.addListener(() => checkMeetState());
+chrome.tabs.onRemoved.addListener(() => checkMeetState());
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message === 'updatedSettings') {
-    // settings changed, we need to reconnect to mqtt broker
-	dissconnectMqtt();
-	connectToMqtt();
+    disconnectMqtt();
+    connectToMqtt();
   }
 });
 
-// start-up
+// Initialize
 connectToMqtt();
 checkMeetState();
