@@ -1,135 +1,389 @@
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Meet Detector Settings</title>
   <style>
+    :root {
+      --page: #f7f7f8;
+      --surface: #ffffff;
+      --surface-alt: #fafafa;
+      --text: #18181b;
+      --muted: #71717a;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --primary: #18181b;
+      --primary-hover: #3f3f46;
+      --on-primary: #ffffff;
+      --focus: #2563eb;
+      --ok: #15803d;
+      --bad: #b91c1c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #111113;
+        --surface: #18181b;
+        --surface-alt: #1d1d20;
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --border: #2e2e33;
+        --border-strong: #3f3f46;
+        --primary: #f4f4f5;
+        --primary-hover: #d4d4d8;
+        --on-primary: #18181b;
+        --focus: #60a5fa;
+        --ok: #4ade80;
+        --bad: #f87171;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
     body {
-      font-family: Arial, sans-serif;
-      margin: 20px;
+      margin: 0;
+      background: var(--page);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
     }
-    .section {
-      border: 1px solid #ddd;
-      padding: 20px;
-      margin-bottom: 20px;
-      border-radius: 5px;
+
+    main {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 40px 16px 56px;
     }
-    .section.disabled {
-      opacity: 0.5;
+
+    .page-head {
+      margin-bottom: 24px;
     }
-    .section h2 {
-      margin-top: 0;
+    .page-head h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
     }
-    .form-group {
-      margin-bottom: 15px;
+    .page-head p {
+      margin: 4px 0 0;
+      color: var(--muted);
     }
-    .form-group label {
-      display: block;
-      margin-bottom: 5px;
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
     }
-    .form-group input, .form-group textarea, .form-group select {
-      width: 100%;
-      padding: 8px;
-      box-sizing: border-box;
+
+    .setting {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      gap: 28px;
+      padding: 24px;
+      border-bottom: 1px solid var(--border);
     }
-    .slider {
-      display: flex;
+    @media (max-width: 600px) {
+      .setting {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+    }
+
+    .setting-info h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .setting-info p {
+      margin: 4px 0 14px;
+      color: var(--muted);
+    }
+
+    /* switch */
+    .switch {
+      display: inline-flex;
       align-items: center;
       gap: 10px;
-    }
-    .slider input[type="checkbox"] {
-      appearance: none;
-      width: 40px;
-      height: 20px;
-      background: #ddd;
-      border-radius: 10px;
-      position: relative;
-      outline: none;
       cursor: pointer;
-      transition: background 0.3s;
+      user-select: none;
     }
-    .slider input[type="checkbox"]:checked {
-      background: #007bff;
+    .switch input {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      width: 34px;
+      height: 20px;
+      margin: 0;
+      border-radius: 10px;
+      background: var(--border-strong);
+      cursor: pointer;
+      transition: background 0.15s ease;
+      flex-shrink: 0;
     }
-    .slider input[type="checkbox"]::before {
+    .switch input::after {
       content: "";
       position: absolute;
-      width: 18px;
-      height: 18px;
-      background: white;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
-      top: 1px;
-      left: 1px;
-      transition: transform 0.3s;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      transition: transform 0.15s ease;
     }
-    .slider input[type="checkbox"]:checked::before {
-      transform: translateX(20px);
+    .switch input:checked { background: var(--primary); }
+    .switch input:checked::after {
+      transform: translateX(14px);
+      background: var(--surface);
     }
+    .switch input:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .switch-text { color: var(--muted); }
+    .switch input:checked + .switch-text { color: var(--text); }
+
+    /* shown on the right while a section is switched off */
+    .off-note {
+      display: none;
+      align-self: center;
+      color: var(--muted);
+    }
+    .setting:has(.switch input:not(:checked)) .off-note { display: block; }
+
+    /* fields */
+    .field { margin-bottom: 16px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label {
+      display: block;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+    .field label .opt {
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .help {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .mono {
+      font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input::placeholder { color: var(--muted); opacity: 0.65; }
+    input[type="text"]:focus,
+    input[type="password"]:focus {
+      outline: none;
+      border-color: var(--focus);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .grid-2 .field { margin-bottom: 0; }
+    @media (max-width: 480px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .input-group {
+      display: flex;
+    }
+    .input-group input {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+      min-width: 0;
+    }
+    .input-group button {
+      height: 36px;
+      border-left: none;
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+      padding: 0 12px;
+      color: var(--muted);
+    }
+
+    /* buttons */
     button {
-      padding: 10px 15px;
-      background-color: #007bff;
-      color: white;
-      border: none;
-      border-radius: 5px;
+      height: 36px;
+      padding: 0 14px;
+      font: inherit;
+      font-weight: 500;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
       cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
-    button:disabled {
-      background-color: #ddd;
-      cursor: not-allowed;
+    button:hover:not(:disabled) { background: var(--surface-alt); }
+    button:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    button:disabled { opacity: 0.55; cursor: default; }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+    button.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .test-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .test-status:empty { display: none; }
+    .test-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+    }
+    .test-status::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+    .test-status.pending { color: var(--muted); }
+    .test-status.success { color: var(--ok); }
+    .test-status.error { color: var(--bad); }
+
+    .panel-footer {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 24px;
+      background: var(--surface-alt);
+      border-radius: 0 0 8px 8px;
+    }
+    #save-status {
+      color: var(--muted);
+      font-size: 13px;
     }
   </style>
 </head>
 <body>
-  <h1>Meet Detector Settings</h1>
+  <main>
+    <div class="page-head">
+      <h1>Settings</h1>
+      <p>Meet Detector sends your meeting status to the services you enable below.</p>
+    </div>
 
-  <!-- MQTT Section -->
-  <div class="section" id="mqtt-section">
-    <h2>MQTT Notifications</h2>
-    <div class="form-group slider">
-	  <label for="mqtt-enabled">Enable MQTT Notifications</label>
-      <input type="checkbox" id="mqtt-enabled" />
-    </div>
-    <div id="mqtt-settings">
-      <div class="form-group">
-        <label for="mqtt-broker">MQTT Broker URL</label>
-        <input type="text" id="mqtt-broker" placeholder="e.g., ws://broker.hivemq.com:8000/mqtt" />
-      </div>
-      <div class="form-group">
-        <label for="mqtt-topic">MQTT Topic</label>
-        <input type="text" id="mqtt-topic" placeholder="e.g., notifications/topic" />
-      </div>
-      <div class="form-group">
-        <label for="mqtt-client-id">MQTT Client ID</label>
-        <input type="text" id="mqtt-client-id" placeholder="e.g., unique-client-id" />
-      </div>
-      <div class="form-group">
-        <label for="mqtt-username">MQTT Username (optional)</label>
-        <input type="text" id="mqtt-username" placeholder="e.g., user123" />
-      </div>
-      <div class="form-group">
-        <label for="mqtt-password">MQTT Password (optional)</label>
-        <input type="password" id="mqtt-password" placeholder="e.g., yourpassword" />
-      </div>
-    </div>
-  </div>
+    <div class="panel">
+      <!-- MQTT Section -->
+      <section class="setting" id="mqtt-section">
+        <div class="setting-info">
+          <h2>MQTT</h2>
+          <p>Publish the meeting status to an MQTT broker, e.g. for Home Assistant or other smart home setups.</p>
+          <label class="switch">
+            <input type="checkbox" id="mqtt-enabled" />
+            <span class="switch-text">Enabled</span>
+          </label>
+        </div>
 
-  <!-- HTTP POST Section -->
-  <div class="section" id="http-section">
-    <h2>HTTP POST Notifications</h2>
-    <div class="form-group slider">
-	  <label for="http-enabled">Enable HTTP POST Notifications</label>
-      <input type="checkbox" id="http-enabled" />
-    </div>
-    <div id="http-settings">
-      <div class="form-group">
-        <label for="http-url">HTTP POST URL</label>
-        <input type="text" id="http-url" placeholder="e.g., https://example.com/api/notify" />
+        <div class="setting-body">
+          <div class="off-note">MQTT is turned off.</div>
+          <div id="mqtt-settings">
+            <div class="field">
+              <label for="mqtt-broker">Broker URL</label>
+              <input type="text" id="mqtt-broker" placeholder="ws://broker.hivemq.com:8000/mqtt" spellcheck="false" />
+              <div class="help">Use a WebSocket address starting with <span class="mono">ws://</span> or <span class="mono">wss://</span>.</div>
+            </div>
+            <div class="field">
+              <label for="mqtt-topic">Topic</label>
+              <input type="text" id="mqtt-topic" placeholder="meetdetector" spellcheck="false" />
+              <div class="help">Messages are published to <span class="mono">&lt;topic&gt;/inMeeting</span>, <span class="mono">&lt;topic&gt;/duration</span> and <span class="mono">&lt;topic&gt;/status</span>. Defaults to <span class="mono">meetdetector</span>. Home Assistant picks the device up automatically via MQTT discovery.</div>
+            </div>
+            <div class="field">
+              <label for="mqtt-client-id">Client ID</label>
+              <input type="text" id="mqtt-client-id" placeholder="unique-client-id" spellcheck="false" />
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="mqtt-username">Username <span class="opt">(optional)</span></label>
+                <input type="text" id="mqtt-username" autocomplete="off" spellcheck="false" />
+              </div>
+              <div class="field">
+                <label for="mqtt-password">Password <span class="opt">(optional)</span></label>
+                <div class="input-group">
+                  <input type="password" id="mqtt-password" autocomplete="off" />
+                  <button type="button" id="toggle-password">Show</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="test-row">
+              <button type="button" id="test-mqtt">Test connection</button>
+              <span id="mqtt-test-status" class="test-status" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HTTP POST Section -->
+      <section class="setting" id="http-section">
+        <div class="setting-info">
+          <h2>HTTP POST</h2>
+          <p>Send the meeting status as a POST request to a URL of your choice.</p>
+          <label class="switch">
+            <input type="checkbox" id="http-enabled" />
+            <span class="switch-text">Enabled</span>
+          </label>
+        </div>
+
+        <div class="setting-body">
+          <div class="off-note">HTTP POST is turned off.</div>
+          <div id="http-settings">
+            <div class="field">
+              <label for="http-url">Endpoint URL</label>
+              <input type="text" id="http-url" placeholder="https://example.com/api/notify" spellcheck="false" />
+              <div class="help">The request body is JSON, e.g. <span class="mono">{"isInMeet": true}</span>.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="panel-footer">
+        <span id="save-status" role="status" aria-live="polite"></span>
+        <button id="save-settings" class="primary">Save changes</button>
       </div>
     </div>
-  </div>
+  </main>
 
-  <button id="save-settings">Save Settings</button>
-  
+  <script src="libs/mqtt.min.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>
