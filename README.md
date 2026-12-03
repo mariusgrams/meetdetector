@@ -22,6 +22,24 @@ This tool is ideal for automating your meeting status notifications for IoT devi
   - **Meeting duration**: Sends a notification when the meeting is over, how long it took.
 - 🔔 **Lightweight and efficient**, adhering to Chrome Manifest V3 standards.
 
+## 👀 How it works
+
+### 1. The icon shows your meeting status
+
+As soon as a Google Meet tab is open, a red dot appears on the toolbar icon. It disappears when the last Meet tab is closed.
+
+![Toolbar icon without a dot when there is no meeting, and with a red dot when a meeting is detected](docs/images/meeting-status.png)
+
+*Illustration of the two icon states.*
+
+> Tip: Pin the extension in the Chrome toolbar to keep the icon visible.
+
+### 2. Choose where the status is sent
+
+Click the toolbar icon to open the settings, then enable MQTT, HTTP POST or both.
+
+<img src="docs/images/settings.png" alt="Settings page with the MQTT and HTTP POST options" width="600">
+
 ## 🌍 Supported Platforms
 
 The extension currently supports the following online meeting platforms:
@@ -29,14 +47,14 @@ The extension currently supports the following online meeting platforms:
  ✔️ Google Meet 
 
 Planned:
-- [x] Zoom  
-- [x] Microsoft Teams  
-- [x] Webex  
-- [x] Skype  
-- [x] Slack Calls  
-- [x] Jitsi Meet  
-- [x] BlueJeans  
-- [x] GoToMeeting  
+- [ ] Zoom  
+- [ ] Microsoft Teams  
+- [ ] Webex  
+- [ ] Skype  
+- [ ] Slack Calls  
+- [ ] Jitsi Meet  
+- [ ] BlueJeans  
+- [ ] GoToMeeting  
 
 > More platforms can be added upon request or future updates.
 
@@ -50,3 +68,7 @@ https://github.com/mariusgrams/meetdetector
 
 3.  Extension import
 Go to "chrome://extensions/" and click import extension
+
+## 📄 License
+
+This project is licensed under the [MIT License](LICENSE).
